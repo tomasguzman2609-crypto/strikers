@@ -173,22 +173,31 @@ void CupTickerManager::CreateNewMessage()
         s_bPortCurseTurn = !s_bPortCurseTurn;
         if (s_bPortCurseTurn)
         {
-            char summary[640];
+            // PORT: the ticker shows at most 255 characters (FEScrollText's buffer): the summary
+            // gets what the heading leaves, and keeps the latest matches when they don't all fit.
+            const int kTickerChars = 255;
             int wins = 0;
-            const int played = PortChallengeCupSummary(summary, sizeof summary, &wins);
-            char message[800];
+            const int played = PortChallengeCupSummary(NULL, 0, &wins);
+            char heading[128];
             if (!PortChallengeCupFinished())
             {
-                snprintf(message, sizeof message, "MALDICIONES DE LA COPA (%d de %d ganados):   %s", wins, played, summary);
+                snprintf(heading, sizeof heading, "MALDICIONES DE LA COPA (%d de %d ganados):   ", wins, played);
             }
             else if (gameInfo->GetCurrentRoundNumber() == -5 && gameInfo->FindWinningTeam() == gameInfo->GetUserSelectedCupTeam())
             {
-                snprintf(message, sizeof message, "CAMPEON DE LA CHALLENGE CUP!   %d de %d ganados contra:   %s", wins, played, summary);
+                snprintf(heading, sizeof heading, "CAMPEON DE LA CHALLENGE CUP!   %d de %d ganados contra:   ", wins, played);
             }
             else
             {
-                snprintf(message, sizeof message, "CHALLENGE CUP TERMINADA - %d de %d ganados:   %s", wins, played, summary);
+                snprintf(heading, sizeof heading, "CHALLENGE CUP TERMINADA - %d de %d ganados:   ", wins, played);
             }
+            char summary[kTickerChars + 1];
+            const int room = kTickerChars + 1 - (int)strlen(heading);
+            summary[0] = 0;
+            if (room > 1)
+                PortChallengeCupSummary(summary, room, NULL);
+            char message[kTickerChars * 2 + 2];
+            snprintf(message, sizeof message, "%s%s", heading, summary);
             nlStrToWcs(message, mMessageBuffer, 511);
             mMessageBuffer[511] = 0;
             mTicker->SetDisplayMessage(WideBasicString(mMessageBuffer));

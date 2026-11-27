@@ -169,7 +169,45 @@ static inline void BuildFontCharStringForScroll(FontCharString& fontcharstring, 
  */
 void FEScrollText::SetDisplayMessage(const BasicString<unsigned short, Detail::TempStringAllocator>& theMessage)
 {
-    m_message = theMessage;
+    // PORT: m_textBuffer holds 255 characters and a terminator, and both the font mapping below
+    // and the copy after it fill it from the message unchecked: a longer message ran past it over
+    // m_messageFinishedCB and m_textFont, and the next call through them crashed. Cut the message
+    // to fit, never inside an escape sequence (a colour code or the like).
+    {
+        const int kMaxChars = (int)(sizeof(m_textBuffer) / sizeof(m_textBuffer[0])) - 1;
+        const unsigned short* src = theMessage.c_str();
+        int len = 0;
+        while (src[len] != 0)
+            len++;
+        if (len > kMaxChars)
+        {
+            int cut = 0;
+            int i = 0;
+            while (i < len)
+            {
+                int next = i + 1;
+                if (src[i] == nlEscapeSequence::ESCAPE_BEGIN)
+                {
+                    nlEscapeSequence EscSeq(src + i);
+                    next = (int)(EscSeq.m_pEnd - src);
+                    if (next <= i)
+                        next = i + 1;
+                }
+                if (next > kMaxChars)
+                    break;
+                i = next;
+                cut = i;
+            }
+            unsigned short shortened[sizeof(m_textBuffer) / sizeof(m_textBuffer[0])];
+            memcpy(shortened, src, (size_t)cut * sizeof(unsigned short));
+            shortened[cut] = 0;
+            m_message = BasicString<unsigned short, Detail::TempStringAllocator>(shortened);
+        }
+        else
+        {
+            m_message = theMessage;
+        }
+    }
     m_msgTime = 0.0f;
 
     if (m_textFont == NULL)
@@ -220,7 +258,14 @@ void FEScrollText::SetDisplayMessage(const BasicString<unsigned short, Detail::T
     }
 
     const unsigned short* finalStr = m_message.c_str();
-    memcpy(m_textBuffer, finalStr, sizeof(m_textBuffer));
+    // PORT: copy the message and its terminator only, not a whole buffer's worth read past its end.
+    {
+        size_t n = 0;
+        while (finalStr[n] != 0 && n + 1 < sizeof(m_textBuffer) / sizeof(m_textBuffer[0]))
+            n++;
+        memcpy(m_textBuffer, finalStr, n * sizeof(unsigned short));
+        m_textBuffer[n] = 0;
+    }
     m_controlText->SetString(m_textBuffer);
 
     m_messageWidth = (int)(m_controlText->GetScale().f.x * (float)m_messageWidth);

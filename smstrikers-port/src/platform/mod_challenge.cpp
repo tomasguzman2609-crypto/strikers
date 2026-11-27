@@ -681,22 +681,41 @@ extern "C" int PortChallengeCupSummary(char* buf, int size, int* pWins)
 {
     LoadCup();
     int wins = 0;
-    std::string text;
+    std::string entries[CupState::kMaxResults];
     for (int i = 0; i < g_cup.resultCount; i++)
     {
         const CupState::Result& r = g_cup.results[i];
         if (r.mine > r.theirs)
             wins++;
         char entry[96];
-        snprintf(entry, sizeof entry, "%s%s %d-%d", i > 0 ? "   -   " : "", PortModChallengeName(r.curse), r.mine,
-                 r.theirs);
-        text += entry;
+        snprintf(entry, sizeof entry, "%s %d-%d", PortModChallengeName(r.curse), r.mine, r.theirs);
+        entries[i] = entry;
     }
     if (pWins != nullptr)
         *pWins = wins;
     if (buf != nullptr && size > 0)
     {
-        snprintf(buf, (size_t)size, "%s", text.c_str());
+        // As many of the latest matches as fit in `size`, and "..." before them if the earlier
+        // ones don't (the ticker can only show so much).
+        static const char kSep[] = "   -   ";
+        static const char kMore[] = "...   ";
+        const size_t room = (size_t)size - 1;
+        std::string text;
+        int first = g_cup.resultCount;
+        while (first > 0)
+        {
+            std::string candidate = entries[first - 1] + (text.empty() ? "" : kSep) + text;
+            const size_t need = candidate.size() + (first - 1 > 0 ? sizeof(kMore) - 1 : 0);
+            if (need > room && !text.empty())
+                break;
+            text = candidate;
+            first--;
+        }
+        if (first > 0)
+            text = kMore + text;
+        if (text.size() > room)
+            text.resize(room);
+        memcpy(buf, text.c_str(), text.size() + 1);
     }
     return g_cup.resultCount;
 }
