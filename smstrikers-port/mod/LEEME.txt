@@ -74,7 +74,7 @@ SONIDOS (StrikersSonidos.exe)
   - celebracion_extroyer.wav   al empezar la celebracion de un gol del Super Team
   - Extroyer_Entrada.wav       en la intro, cuando el rayo electrico lo enciende
   - Tackle_Super_1.wav y Tackle_Super_2.wav
-                               en cada barrida, alternando entre los dos
+                               en cada tackle (empujon), alternando entre los dos
   Nunca suenan durante el super tiro (tiene sus propios sonidos), y tapan la
   voz original del Super Team en esos momentos.
 

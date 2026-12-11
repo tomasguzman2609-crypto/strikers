@@ -1624,7 +1624,10 @@ void cFielder::InitActionHit(cFielder* pTarget)
     SetAction(ACTION_HIT);
     SetAnimState(0x6E, true, 0.2f, false, false);
     InitMovementFromAnim(0, v3Zero, 1.0f, false);
-    PlayRandomCharDialogue(0, VECTORS, 100.0f, -1.0f);
+    // PORT: a Super Team tackle (this shoulder charge) plays its own voice, two clips taking turns
+    // (PortSuperTeamTackle), in place of the game's attack grunt; without them, the grunt as usual.
+    if (!PortSuperTeamTackle(this))
+        PlayRandomCharDialogue(0, VECTORS, 100.0f, -1.0f);
 
     // Create event
     const Event* pEvent = g_pEventManager->CreateValidEvent(0x16, 0x28);
@@ -3937,11 +3940,15 @@ void cFielder::InitActionSlideAttack(cFielder* pTarget, float fTime)
     SetAnimState(0x64, true, 0.2f, false, false);
     InitMovementCoast();
 
-    // PORT: the Super Team's own tackle voice, alternating between two clips (see
-    // PortSuperTeamTackle). This is the slide-tackle action's own init, run once whenever the
-    // action starts, for human input and the AI alike.
+    // PORT: sfx/SFXCHAR_Tackle_01.wav - Super Team's (the MYSTERY/robot
+    // characters') own tackle voice line. This is the slide-tackle action's
+    // own init function, called once whenever the action actually starts
+    // (human input or AI alike go through SetAction(ACTION_SLIDE_ATTACK)
+    // here, same as every other action), not a hardcoded button check.
+    // Like every custom clip it follows the game's slow motion, but never
+    // below 0.75x (see kSlowMoFloor in custom_sfx.cpp).
     if (m_eCharacterClass == MYSTERY)
-        PortSuperTeamTackle(this);
+        PortCustomSFXPlay("SFXCHAR_Tackle_01");
 
     m_tSlideAttackTimer.SetSeconds(g_pGame->m_pGameTweaks->fSlideAttackTimeToSlide);
 
