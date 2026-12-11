@@ -497,6 +497,8 @@ static const char* const kModClips[] = {
     "Extroyer_Pegar_Pelota",
     "celebracion_extroyer",
     "Extroyer_Entrada",
+    "Tackle_Super_1",
+    "Tackle_Super_2",
     "SFXBALL_Post_Metal",
     "SFXCHAR_BOWSER_Activate",
     "SFXCHAR_DAISY_EFFORTS_Kick_Super_01",

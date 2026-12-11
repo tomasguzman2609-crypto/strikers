@@ -1663,6 +1663,8 @@ void EmitWindupAtBall(cCharacter* pCharacter, const char* name)
 //     called off, or by the charge turning into a Super Strike.
 //   - Extroyer_Pegar_Pelota: on the kick of every regular shot (charged, one-timer, chip, loose
 //     ball), in place of the Super Team's own kick grunt.
+//   - Tackle_Super_1 / Tackle_Super_2: on every slide tackle, taking turns, in place of the
+//     Super Team's own tackle grunt (FielderActions, the slide tackle's init).
 //   - celebracion_extroyer: as the goal celebration scene starts, for a Super Team goal that
 //     counts (not one the VAR disallowed), in place of the Super Team's own celebration line.
 //   - Extroyer_Entrada: in the pre-match intro, as the beam of electricity switches the Super
@@ -1704,6 +1706,33 @@ void PortSuperTeamKick(cFielder* pFielder)
         pFielder->StopSFX(Audio::CHARSFX_EFFORTS_KICK_02);
         pFielder->StopSFX(Audio::CHARSFX_EFFORTS_KICK_03);
         PortCustomSFXMuteFor("SFXCHAR_SUPER_EFFORTS_Kick_0", 0.6f);
+    }
+}
+
+void PortSuperTeamTackle(cFielder* pFielder)
+{
+    if (!PortIsSuperTeam(pFielder))
+        return;
+    // Tackle_Super_1 and Tackle_Super_2 take turns, one per tackle; with only one of them there,
+    // that one every time; with neither, the older single clip SFXCHAR_Tackle_01.
+    static int s_nNext = 0;
+    static const char* const kClips[2] = { "Tackle_Super_1", "Tackle_Super_2" };
+    bool bPlayed = false;
+    for (int i = 0; i < 2 && !bPlayed; i++)
+    {
+        const int n = (s_nNext + i) % 2;
+        if (PortCustomSFXPlay(kClips[n]))
+        {
+            s_nNext = (n + 1) % 2;
+            bPlayed = true;
+        }
+    }
+    if (!bPlayed)
+        bPlayed = PortCustomSFXPlay("SFXCHAR_Tackle_01") != 0;
+    if (bPlayed)
+    {
+        // The Super Team's own tackle grunt, in its place.
+        PortCustomSFXMuteFor("SFXCHAR_SUPER_EFFORTS_Attack", 0.8f);
     }
 }
 

@@ -36,6 +36,7 @@ void KillWindups(cCharacter* pCharacter);
 void PortSuperTeamChargeStart(cFielder* pFielder);
 void PortSuperTeamChargeStop(cCharacter* pCharacter);
 void PortSuperTeamKick(cFielder* pFielder);
+void PortSuperTeamTackle(cFielder* pFielder);
 void PortSuperTeamGoalCelebration(int nSide, unsigned int uNumGoalsScored);
 void EmitWindupAtCharacter(cCharacter* pCharacter, const char* name);
 void EmitWindupAtBall(cCharacter* pCharacter, const char* name);
